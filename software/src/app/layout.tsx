@@ -1,5 +1,6 @@
-import React from 'react';
+import React from "react";
 
+import Navbar from "@/components/Navbar";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
