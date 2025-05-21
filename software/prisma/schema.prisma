@@ -6,14 +6,15 @@
 
 generator client {
   provider = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x","linux-musl-openssl-3.0.x","linux-musl-arm64-openssl-3.0.x"]
   //output = "./"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-  // provider = "sqlite"
+  // provider = "postgresql"
   // url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 // This is an event instance
