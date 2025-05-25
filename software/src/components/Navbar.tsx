@@ -19,6 +19,7 @@ import logo from "@/assets/detailed_logo.png"
 import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
 
 export default function Navbar() {
   const [syncing, setSyncing] = useState(false)
@@ -26,12 +27,19 @@ export default function Navbar() {
   const handleSync = async () => {
     setSyncing(true)
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      
-      // TODO: Replace with actual API call
+      const response = await fetch("/api/sync")
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}))
+        toast.error(error.error || "Sync failed")
+        return
+      }
+
+      const data = await response.json().catch(() => ({}))
+      toast.success(data.message || "Sync complete")
     } catch (error) {
       console.error("Sync failed:", error)
+      toast.error("Sync failed")
     } finally {
       setSyncing(false)
     }
