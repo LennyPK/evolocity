@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
+import { prisma } from "@/lib/prisma"
 
-const prisma = new PrismaClient()
+export async function GET(_: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
+  const teamId = parseInt(params.id)
+
+  if (isNaN(teamId)) {
+    return NextResponse.json({ error: "Invalid team ID" }, { status: 400 })
+  }
+
+  const team = await prisma.team.findUnique({
+    where: { id: teamId },
+    include: { devices: true },
+  })
+
+  if (!team) {
+    return NextResponse.json({ error: "Team not found" }, { status: 404 })
+  }
+
+  return NextResponse.json(team)
+}
 
 // PATCH /api/teams/[id]
 export async function PATCH(req: NextRequest) {
@@ -16,6 +34,26 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json()
     const { rankings, devices, id, ...teamData } = body
+
+    if (teamData.teamName) {
+      const existingTeam = await prisma.team.findFirst({
+        where: {
+          teamName: {
+            equals: teamData.teamName,
+          },
+          id: {
+            not: teamId, // Exclude current team from the check
+          },
+        },
+      })
+
+      if (existingTeam) {
+        return NextResponse.json(
+          { error: "A team with this name already exists" },
+          { status: 400 }
+        )
+      }
+    }
 
     const updatedTeam = await prisma.team.update({
       where: { id: teamId },

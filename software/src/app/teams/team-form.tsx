@@ -2,13 +2,13 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { LineChartIcon as ChartLine, Loader2 } from "lucide-react"
 import type { Team } from "@/types/teams"
+import { LineChartIcon as ChartLine, Loader2 } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface TeamFormProps {
   addTeam: (team: Omit<Team, "id">) => void
@@ -18,6 +18,7 @@ interface TeamFormProps {
   submitLabel?: string
   loading?: boolean
   setLoading?: (arg0: boolean) => void
+  onDeleteTeam?: (teamId: number) => void
 }
 
 export function TeamForm({
@@ -28,6 +29,7 @@ export function TeamForm({
   submitLabel = "Add Team",
   loading,
   setLoading,
+  onDeleteTeam,
 }: Readonly<TeamFormProps>) {
   const [teamName, setTeamName] = useState("")
   const [vehicleClass, setVehicleClass] = useState<"Open" | "Standard">("Open")
@@ -51,7 +53,7 @@ export function TeamForm({
 
     if (!teamName.trim()) return
 
-      if (initialTeam && editTeam) {
+    if (initialTeam && editTeam) {
       await Promise.resolve(
         editTeam({
           id: initialTeam.id,
@@ -78,17 +80,11 @@ export function TeamForm({
       setLoading(false)
     }
 
-    // Reset form if not editing
     if (!initialTeam) {
       setTeamName("")
       setVehicleClass("Open")
       setVehicleType("Kart")
     }
-  }
-
-  const handleViewEnergyMonitor = () => {
-    // TODO: Actually need to go to ECU
-    alert("No energy monitors yet :)))))")
   }
 
   return (
@@ -169,21 +165,6 @@ export function TeamForm({
         </RadioGroup>
       </div>
 
-      {initialTeam && (
-        <div>
-          <Button
-            type="button"
-            variant="outline"
-            className="hover:cursor-pointer"
-            disabled={loading}
-            onClick={handleViewEnergyMonitor}
-          >
-            <ChartLine className="mr-2 h-4 w-4" />
-            View Energy Monitor(s)
-          </Button>
-        </div>
-      )}
-
       <div className="flex gap-2">
         <Button type="submit" className="flex-1 hover:cursor-pointer" disabled={loading}>
           {loading ? <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> : submitLabel}
@@ -197,6 +178,17 @@ export function TeamForm({
             onClick={onCancel}
           >
             Cancel
+          </Button>
+        )}
+        {initialTeam && onDeleteTeam && (
+          <Button
+            type="button"
+            variant="destructive"
+            className="hover:cursor-pointer"
+            disabled={loading}
+            onClick={() => onDeleteTeam(initialTeam.id)}
+          >
+            Delete Team
           </Button>
         )}
       </div>

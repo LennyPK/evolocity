@@ -1,5 +1,7 @@
 "use client"
 
+import logo from "@/assets/detailed_logo.png"
+import { Button } from "@/components/ui/button"
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -7,17 +9,10 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu"
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import Link from "next/link"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Menu, RefreshCw } from "lucide-react"
 import Image from "next/image"
-import { Menu } from "lucide-react"
-import logo from "@/assets/detailed_logo.png"
-import { Button } from "@/components/ui/button"
-import { RefreshCw } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -45,54 +40,68 @@ export default function Navbar() {
     }
   }
   return (
-    <div className="flex w-full justify-center bg-white p-4 border-b-4 border-gray shadow-md">
+    <div className="border-gray flex w-full justify-center border-b-4 bg-white p-4 shadow-md">
       {/* Desktop Navigation */}
       <NavigationMenu className="hidden md:flex">
         <NavigationMenuList>
           <NavigationMenuItem>
-            <Link href="/" passHref>
-              <NavigationMenuLink className={navigationMenuTriggerStyle()} data-testid="nav-home-link">Home</NavigationMenuLink>
-            </Link>
+            <NavigationMenuLink
+              href="/"
+              className={navigationMenuTriggerStyle()}
+              data-testid="nav-home-link"
+            >
+              Home
+            </NavigationMenuLink>
           </NavigationMenuItem>
           <NavigationMenuItem>
-            <Link href="/teams" passHref>
-              <NavigationMenuLink className={navigationMenuTriggerStyle()} data-testid="nav-teams-link">
-                Teams
-              </NavigationMenuLink>
-            </Link>
+            <NavigationMenuLink
+              href="/teams"
+              className={navigationMenuTriggerStyle()}
+              data-testid="nav-teams-link"
+            >
+              Teams
+            </NavigationMenuLink>
           </NavigationMenuItem>
           <NavigationMenuItem>
-            <Link href="/competitions" passHref>
-              <NavigationMenuLink className={navigationMenuTriggerStyle()} data-testid="nav-competitions-link">
-                Competitions
-              </NavigationMenuLink>
-            </Link>
+            <NavigationMenuLink
+              href="/competitions"
+              className={navigationMenuTriggerStyle()}
+              data-testid="nav-competitions-link"
+            >
+              Competitions
+            </NavigationMenuLink>
           </NavigationMenuItem>
           <NavigationMenuItem>
-            <Link href="/event-types" passHref>
-              <NavigationMenuLink className={navigationMenuTriggerStyle()} data-testid="nav-event-types-link">
-                Event Types
-              </NavigationMenuLink>
-            </Link>
+            <NavigationMenuLink
+              href="/event-types"
+              className={navigationMenuTriggerStyle()}
+              data-testid="nav-event-types-link"
+            >
+              Event Types
+            </NavigationMenuLink>
           </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
       <Image src={logo} alt="Logo" width={160} height={70} className="absolute left-5" />
-      <Button className="absolute right-5" onClick={handleSync} disabled={syncing}>
+      <Button
+        className="absolute right-5 hidden md:flex hover:cursor-pointer"
+        onClick={handleSync}
+        disabled={syncing}
+      >
         <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
         {syncing ? "Syncing..." : "Sync"}
       </Button>
 
       {/* Mobile Navigation */}
       <Sheet>
-        <SheetTrigger asChild className="md:hidden ml-auto">
-          <button className="p-2 hover:bg-gray-100 rounded-md">
+        <SheetTrigger asChild className="ml-auto md:hidden">
+          <button className="rounded-md p-2 hover:bg-gray-100">
             <Menu className="h-6 w-6" />
             <span className="sr-only">Open menu</span>
           </button>
         </SheetTrigger>
         <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-          <nav className="flex flex-col gap-4 mt-8">
+          <nav className="mt-8 flex flex-col gap-4">
             <Link href="/" className="text-lg font-medium hover:text-gray-600">
               Home
             </Link>
@@ -105,17 +114,15 @@ export default function Navbar() {
             <Link href="/event-types" className="text-lg font-medium hover:text-gray-600">
               Event Types
             </Link>
+            <Button className="mt-6 md:hidden" onClick={handleSync} disabled={syncing}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+              {syncing ? "Syncing..." : "Sync"}
+            </Button>
           </nav>
         </SheetContent>
       </Sheet>
 
-      <Image
-        src={logo}
-        alt="Logo"
-        width={160}
-        height={70}
-        className="absolute left-5"
-      />
+      <Image src={logo} alt="Logo" width={160} height={70} className="absolute left-5" />
     </div>
   )
 }

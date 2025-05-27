@@ -1,9 +1,7 @@
 // app/api/teams/route.ts
 
 import { NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
-
-const prisma = new PrismaClient()
+import { prisma } from "@/lib/prisma"
 
 // GET /api/teams
 export async function GET() {
@@ -33,6 +31,22 @@ export async function POST(request: Request) {
         { error: "Missing teamName or vehicleClass or vehicleType" },
         { status: 400 }
       )
+    }
+
+    // Check for existing team with the same name
+    const existingTeam = await prisma.team.findFirst({
+        where: {
+            teamName: {
+                equals: teamName,
+            },
+        },
+    })
+
+    if (existingTeam) {
+        return NextResponse.json(
+            { error: "A team with this name already exists" },
+            { status: 400 }
+        )
     }
 
     const newTeam = await prisma.team.create({

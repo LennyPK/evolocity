@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
-
-const prisma = new PrismaClient()
+import { prisma } from "@/lib/prisma"
 
 export async function GET(request: Request) {
   const stream = new ReadableStream({
@@ -35,7 +33,7 @@ export async function GET(request: Request) {
               id: {
                 gt: clientLastNotificationId,
               },
-              read: false
+              read: false,
             },
             orderBy: {
               id: "asc",

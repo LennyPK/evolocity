@@ -1,9 +1,7 @@
 // app/api/competitions/route.ts
 
 import { NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
-
-const prisma = new PrismaClient()
+import { prisma } from "@/lib/prisma"
 
 // GET /api/competitions
 export async function GET() {
@@ -33,6 +31,22 @@ export async function POST(request: Request) {
     if (!competitionName || !competitionDate) {
       return NextResponse.json(
         { error: "Missing competitionName or competitionDate" },
+        { status: 400 }
+      )
+    }
+
+    // Check for existing competition with the same name
+    const existingCompetition = await prisma.competition.findFirst({
+      where: {
+        competitionName: {
+          equals: competitionName,
+        },
+      },
+    })
+
+    if (existingCompetition) {
+      return NextResponse.json(
+        { error: "A competition with this name already exists" },
         { status: 400 }
       )
     }

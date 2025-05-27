@@ -1,14 +1,50 @@
-import { NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
+import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
 
-const prisma = new PrismaClient()
+// GET /api/competitions/:id
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await context.params
+    const competitionId = parseInt(id)
+
+    if (isNaN(competitionId)) {
+      return NextResponse.json({ error: "Invalid competition ID" }, { status: 400 })
+    }
+
+    const competition = await prisma.competition.findUnique({
+      where: { id: competitionId },
+      include: {
+        teams: true,
+        races: {
+          include: {
+            event: true,
+            records: {
+              include: {
+                device: true,
+              },
+            },
+            rankings: true,
+          },
+        },
+      },
+    })
+
+    if (!competition) {
+      return NextResponse.json({ error: "Competition not found" }, { status: 404 })
+    }
+
+    return NextResponse.json(competition)
+  } catch (error) {
+    console.error("Error fetching competition:", error)
+    return NextResponse.json({ error: "Error fetching competition" }, { status: 500 })
+  }
+}
 
 // PATCH /api/competitions/:id
-export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
-    const body = await req.json()
     const competitionId = parseInt(params.id)
+    const body = await request.json()
 
     if (isNaN(competitionId)) {
       return NextResponse.json({ error: "Invalid competition ID" }, { status: 400 })
@@ -30,8 +66,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
 }
 
 // DELETE /api/competitions/:id
-export async function DELETE(_: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     const competitionId = parseInt(params.id)
 

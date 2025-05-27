@@ -2,19 +2,18 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { LineChartIcon as ChartLine } from "lucide-react"
 import type { Event } from "@/types/teams"
+import { useEffect, useState } from "react"
 
 interface EventTypeFormProps {
   onSubmit: (team: Omit<Event, "id">) => void
   onCancel?: () => void
   initialEvent?: Event
   submitLabel?: string
+  onDeleteEvent?: (eventId: number) => void
 }
 
 export function EventTypeForm({
@@ -22,6 +21,7 @@ export function EventTypeForm({
   onCancel,
   initialEvent,
   submitLabel = "Add Team",
+  onDeleteEvent,
 }: EventTypeFormProps) {
   const [eventName, setEventName] = useState("")
 
@@ -49,11 +49,6 @@ export function EventTypeForm({
     }
   }
 
-  const handleViewEnergyMonitor = () => {
-    // TODO: Actually need to go to ECU
-    alert("No energy monitors yet :)))))")
-  }
-
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-2">
@@ -79,6 +74,16 @@ export function EventTypeForm({
             onClick={onCancel}
           >
             Cancel
+          </Button>
+        )}
+        {initialEvent && onDeleteEvent && (
+          <Button
+            type="button"
+            variant="destructive"
+            className="hover:cursor-pointer"
+            onClick={() => onDeleteEvent(initialEvent.id)}
+          >
+            Delete
           </Button>
         )}
       </div>

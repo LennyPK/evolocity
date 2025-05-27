@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server"
-import { PrismaClient } from "@prisma/client"
-
-const prisma = new PrismaClient()
+import { prisma } from "@/lib/prisma"
 
 // GET api/events
 export async function GET() {
@@ -22,6 +20,22 @@ export async function POST(req: Request) {
 
     if (!eventName || !eventType) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    }
+
+     // Check for existing event with the same name
+    const existingEvent = await prisma.event.findFirst({
+      where: {
+        eventName: {
+          equals: eventName,
+        },
+      },
+    })
+
+    if (existingEvent) {
+      return NextResponse.json(
+        { error: "An event with this name already exists" },
+        { status: 400 }
+      )
     }
 
     const newEvent = await prisma.event.create({

@@ -1,15 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import Link from "next/link"
-import { ArrowLeft, X } from "lucide-react"
-import type { Device, Team } from "@/types/teams"
-import { TeamList } from "@/app/teams/team-list"
 import { TeamForm } from "@/app/teams/team-form"
+import { TeamList } from "@/app/teams/team-list"
 import Navbar from "@/components/Navbar"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import type { Team } from "@/types/teams"
+import { ArrowLeft, X } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
 
 export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>([])
@@ -23,6 +24,7 @@ export default function TeamsPage() {
     []
   )
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null)
+  const [search, setSearch] = useState("")
 
   // Fetch teams on component mount
   useEffect(() => {
@@ -63,8 +65,10 @@ export default function TeamsPage() {
         const newTeam = await response.json()
         setTeams([...teams, newTeam])
       } else {
-        const errorText = await response.text()
-        console.error("Failed to create team:", response.status, errorText)
+        let errorMsg = "Failed to create team"
+        const errorJson = await response.json()
+        errorMsg = errorJson.error || errorMsg
+        toast.error(errorMsg)
       }
     } catch (error) {
       console.error("Error creating team:", error)
@@ -86,7 +90,10 @@ export default function TeamsPage() {
         setTeams(teams.map((team) => (team.id === editingTeam!.id ? updatedTeam : team)))
         setEditingTeam(null)
       } else {
-        console.error("Failed to update team")
+        let errorMsg = "Failed to update team"
+        const errorJson = await response.json()
+        errorMsg = errorJson.error || errorMsg
+        toast.error(errorMsg)
       }
     } catch (error) {
       console.error("Error updating team:", error)
@@ -97,6 +104,24 @@ export default function TeamsPage() {
   const handleEditingMode = (team: Team) => {
     setEditingTeam(team)
     setActiveTab("add")
+  }
+
+  const handleDeleteTeam = async (teamId: number) => {
+    if (!confirm("Delete this team?")) return
+    try {
+      const response = await fetch(`/api/teams/${teamId}`, {
+        method: "DELETE",
+      })
+      if (response.ok) {
+        setTeams((prev) => prev.filter((t) => t.id !== teamId))
+        setEditingTeam(null)
+        setActiveTab("view")
+      } else {
+        console.error("Failed to delete team")
+      }
+    } catch (error) {
+      console.error("Error deleting team:", error)
+    }
   }
 
   const handleConfigureECU = async (teamId: number) => {
@@ -110,7 +135,7 @@ export default function TeamsPage() {
       } else {
         alert("Failed to fetch devices")
       }
-    } catch (err) {
+    } catch {
       alert("Error fetching devices")
     }
   }
@@ -150,21 +175,21 @@ export default function TeamsPage() {
           return [...prevDevices]
         })
       }
-    } catch (err) {
+    } catch {
       alert("Error assigning device")
     }
   }
 
   const handleUnassignDevice = async (deviceId: number, teamId: number) => {
-    if (!selectedTeamId) return
     try {
       const response = await fetch(`/api/devices/${deviceId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId }),
+        body: JSON.stringify({ teamId: null }),
       })
+
       if (response.ok) {
-        await fetch(`/api/teams/${selectedTeamId}`, {
+        await fetch(`/api/teams/${teamId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -176,7 +201,7 @@ export default function TeamsPage() {
 
         setTeams((prevTeams) =>
           prevTeams.map((team) =>
-            team.id === selectedTeamId
+            team.id === teamId
               ? {
                   ...team,
                   devices: team.devices.filter((device) => device.id !== deviceId),
@@ -184,12 +209,17 @@ export default function TeamsPage() {
               : team
           )
         )
-        setDevices((prevDevices) => {
-          prevDevices.find((device) => device.id === deviceId)!.teamId = null
-          return [...prevDevices]
-        })
+
+        setDevices((prevDevices) =>
+          prevDevices.map((device) =>
+            device.id === deviceId ? { ...device, teamId: null } : device
+          )
+        )
+      } else {
+        throw new Error("Failed to unassign device")
       }
     } catch (err) {
+      console.error("Error unassigning device:", err)
       alert("Error unassigning device")
     }
   }
@@ -205,73 +235,78 @@ export default function TeamsPage() {
       {showDevicePopup && (
         <div className="fixed inset-0 flex items-center justify-center">
           <div className="fixed inset-0 z-30 bg-black opacity-80"></div>
-            <div className="z-50 w-full max-w-[95vw] sm:max-w-lg rounded-lg bg-white p-2 sm:p-6 shadow-lg relative">
-              <button
-                onClick={() => setShowDevicePopup(false)}
-                className="absolute top-2 right-2 rounded-full p-2 text-gray-500 hover:text-gray-700"
-                aria-label="Close"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              <h2 className="mb-4 text-lg font-bold">
-                Assign Device to {teams.find((team) => team.id == selectedTeamId)?.teamName}
-              </h2>
-              {devices.length === 0 ? (
-                <p className="mb-4">No devices available.</p>
-              ) : (
-                <div className="mb-4 overflow-x-auto">
-                  <table className="min-w-[320px] w-full text-xs sm:text-sm">
-                    <thead>
-                      <tr>
-                        <th className="px-1 sm:px-4 py-2 text-left">Device Serial No</th>
-                        <th className="px-1 sm:px-4 py-2 text-left">Assigned Team</th>
-                        <th className="px-1 sm:px-2 py-2"></th>
+          <div className="relative z-50 w-full max-w-[95vw] rounded-lg bg-white p-2 shadow-lg sm:max-w-lg sm:p-6">
+            <button
+              onClick={() => setShowDevicePopup(false)}
+              className="absolute top-2 right-2 rounded-full p-2 text-gray-500 hover:cursor-pointer hover:text-gray-700"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <h2 className="mb-4 text-lg font-bold">
+              Assign Device to {teams.find((team) => team.id == selectedTeamId)?.teamName}
+            </h2>
+            {devices.length === 0 ? (
+              <p className="mb-4">No devices available.</p>
+            ) : (
+              <div className="mb-4 overflow-x-auto">
+                <table className="w-full min-w-[320px] text-xs sm:text-sm">
+                  <thead>
+                    <tr>
+                      <th className="px-1 py-2 text-left sm:px-4">Device Serial No</th>
+                      <th className="px-1 py-2 text-left sm:px-4">Assigned Team</th>
+                      <th className="px-1 py-2 sm:px-2"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {devices.map((device) => (
+                      <tr key={device.id} className="border-t">
+                        <td className="px-1 py-2 sm:px-4">{device.serialNo}</td>
+                        <td className="px-1 py-2 sm:px-4">
+                          {device.teamId ? (
+                            teams.find((team) => team.id == device.teamId)?.teamName || "Unknown"
+                          ) : (
+                            <span className="text-gray-400">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="px-1 py-2 text-right sm:px-2">
+                          {device.teamId ? (
+                            <Button
+                              size="sm"
+                              onClick={() => handleUnassignDevice(device.id, device.teamId!)}
+                              className="bg-red-600 text-white hover:cursor-pointer hover:bg-red-700 hover:text-white"
+                            >
+                              Unassign
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleAssignDevice(device.id)}
+                              className="hover:cursor-pointer"
+                            >
+                              Assign
+                            </Button>
+                          )}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {devices.map((device) => (
-                        <tr key={device.id} className="border-t">
-                          <td className="px-1 sm:px-4 py-2">{device.serialNo}</td>
-                          <td className="px-1 sm:px-4 py-2">
-                            {device.teamId ? (
-                              teams.find((team) => team.id == device.teamId)?.teamName || "Unknown"
-                            ) : (
-                              <span className="text-gray-400">Unassigned</span>
-                            )}
-                          </td>
-                          <td className="px-1 sm:px-2 py-2 text-right">
-                            {device.teamId ? (
-                              <Button
-                                size="sm"
-                                onClick={() => handleUnassignDevice(device.id, device.teamId!)}
-                                className="bg-red-600 text-white hover:cursor-pointer hover:bg-red-700 hover:text-white"
-                              >
-                                Unassign
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => handleAssignDevice(device.id)}
-                                className="hover:cursor-pointer"
-                              >
-                                Assign
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
       <div className="grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-[family-name:var(--font-geist-sans)] sm:p-20">
         <main className="row-start-2 flex w-full max-w-3xl flex-col gap-8">
           <div className="flex items-center gap-4">
             <Link href="/">
-              <Button variant="ghost" size="icon" className="hover:cursor-pointer" data-testid="back-button">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hover:cursor-pointer"
+                data-testid="back-button"
+              >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
@@ -283,23 +318,35 @@ export default function TeamsPage() {
               <TabsTrigger value="view" className="font-semibold hover:cursor-pointer">
                 View Teams
               </TabsTrigger>
-              <TabsTrigger value="add" className=" font-semibold hover:cursor-pointer">
+              <TabsTrigger value="add" className="font-semibold hover:cursor-pointer">
                 {editingTeam ? "Edit Team" : "Add Team"}
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="view" className="mt-6">
+              <div className="mb-4 flex w-full">
+                <input
+                  type="text"
+                  placeholder="Search teams..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
               {loading ? (
                 <div className="flex h-40 items-center justify-center">
                   <p>Loading teams...</p>
                 </div>
               ) : (
                 <TeamList
-                  teams={teams}
+                  teams={teams.filter((team) =>
+                    team.teamName.toLowerCase().includes(search.toLowerCase())
+                  )}
                   onEditTeam={handleEditingMode}
                   onConfigureECU={handleConfigureECU}
+                  searchTerm={search}
                 />
-              )}{" "}
+              )}
             </TabsContent>
 
             <TabsContent value="add" className="mt-6">
@@ -313,6 +360,7 @@ export default function TeamsPage() {
                     submitLabel={editingTeam ? "Update Team" : "Add Team"}
                     loading={loading}
                     setLoading={setLoading}
+                    onDeleteTeam={editingTeam ? handleDeleteTeam : undefined}
                   />
                 </CardContent>
               </Card>
